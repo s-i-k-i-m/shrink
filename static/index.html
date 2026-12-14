@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shrink — فایل و پوشه را کوچک کن</title>
+<style>
+  :root{
+    --bg:#0a0d14; --card:#121722; --card2:#0e131c; --line:#222a38;
+    --text:#e8edf7; --muted:#8a96ab; --brand:#4ade80; --brand2:#22d3ee;
+    --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; padding:26px 18px 60px; color:var(--text);
+    font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(34,211,238,.16), transparent 60%),
+      radial-gradient(800px 500px at 5% 0%, rgba(74,222,128,.14), transparent 60%),
+      var(--bg);
+  }
+  .wrap{max-width:860px;margin:0 auto}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+  .logo{
+    width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(145deg,var(--brand),var(--brand2));color:#07120c;font-weight:900;font-size:14px;
+    box-shadow:0 10px 30px rgba(74,222,128,.25); letter-spacing:-.5px;
+  }
+  h1{font-size:20px;margin:0 0 4px}
+  header p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.7}
+  .tabs{display:flex;gap:6px;background:var(--card2);border:1px solid var(--line);padding:5px;border-radius:14px;margin-bottom:14px}
+  .tab{
+    flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;font-size:13px;
+    padding:10px 8px;border-radius:10px;cursor:pointer;transition:.15s;
+  }
+  .tab.on{background:#1b2331;color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.3)}
+  .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:20px;padding:18px}
+  .drop{
+    border:2px dashed #2b3547;border-radius:16px;padding:32px 16px;text-align:center;cursor:pointer;
+    transition:.18s;background:rgba(255,255,255,.015);
+  }
+  .drop:hover,.drop.on{border-color:var(--brand);background:rgba(74,222,128,.07)}
+  .drop .big{font-size:14.5px;font-weight:800;margin-bottom:6px}
+  .drop .small{color:var(--muted);font-size:12px;line-height:1.8}
+  .drop svg{opacity:.85;margin-bottom:8px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .btn{
+    border:0;border-radius:11px;padding:10px 15px;font:inherit;font-weight:800;font-size:12.5px;cursor:pointer;
+    background:linear-gradient(145deg,var(--brand),#2bbd6b);color:#06200f;transition:.15s;
+  }
+  .btn:hover{filter:brightness(1.07)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .opt{
+    display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;
+    padding:11px 13px;font-size:12px;color:var(--muted);margin-top:12px;cursor:pointer;line-height:1.8;
+  }
+  .opt b{color:var(--text);display:block;font-size:13px;margin-bottom:2px}
+  .opt input{margin-top:4px;accent-color:var(--brand)}
+  .out{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:15px;background:rgba(255,255,255,.02);display:none}
+  .out.show{display:block;animation:in .2s ease-out}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .out .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .fname{font-size:13.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:120px}
+  .badge{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .b-ok{background:rgba(74,222,128,.14);color:var(--brand)}
+  .b-warn{background:rgba(251,191,36,.14);color:var(--warn)}
+  .b-bad{background:rgba(248,113,113,.14);color:var(--bad)}
+  .b-mute{background:rgba(138,150,171,.14);color:var(--muted)}
+  .sub{color:var(--muted);font-size:12px;margin-top:8px;line-height:1.9;display:flex;flex-wrap:wrap;gap:4px 12px}
+  .sizes{font-variant-numeric:tabular-nums;color:var(--text);font-weight:700}
+  .note{font-size:12px;margin-top:8px;line-height:1.9}
+  .note.ok{color:#7ee2a4}
+  .note.mid{color:var(--warn)}
+  .note.err{color:var(--bad)}
+  .bar{height:4px;border-radius:99px;background:#1b2331;overflow:hidden;margin-top:11px;display:none}
+  .bar.show{display:block}
+  .bar i{display:block;height:100%;width:35%;border-radius:99px;background:linear-gradient(90deg,var(--brand),var(--brand2));animation:slide 1.1s infinite ease-in-out}
+  @keyframes slide{0%{margin-right:-40%}100%{margin-right:105%}}
+  a.dl{
+    color:#06200f;background:linear-gradient(145deg,var(--brand),#2bbd6b);text-decoration:none;
+    font-size:12.5px;font-weight:800;padding:8px 14px;border-radius:10px;white-space:nowrap;
+  }
+  .hidden{display:none!important}
+  footer{margin-top:24px;color:#5b6880;font-size:11.5px;text-align:center;line-height:1.9}
+  code{background:#171e2b;padding:1px 6px;border-radius:6px;color:#9fb3cc;font-family:Consolas,monospace;font-size:11.5px;direction:ltr;display:inline-block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">.shrink</div>
+    <div>
+      <h1>shrink</h1>
+      <p>فایل یا پوشه را بده، یک فایل <code>.shrink</code> بگیر. هر وقت خواستی بازش کن.</p>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="pack">کوچک کن</button>
+    <button class="tab" data-tab="open">باز کن</button>
+  </div>
+
+  <!-- PACK -->
+  <section class="card" id="panel-pack">
+    <div class="drop" id="dropPack">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>
+      </svg>
+      <div class="big">فایل‌ها یا پوشه را اینجا رها کن</div>
+      <div class="small">پوشه کامل، چند فایل، یا هر فایلی — همه در یک فایل <code>.shrink</code></div>
+    </div>
+    <div class="btns">
+      <button class="btn ghost" id="pickFiles">انتخاب فایل</button>
+      <button class="btn ghost" id="pickFolder">انتخاب پوشه</button>
+    </div>
+    <label class="opt">
+      <input type="checkbox" id="images" checked>
+      <span><b>عکس‌ها هم کوچک شوند</b>تصویرهای بزرگ حدود ۱۰ برابر می‌شوند. فرمتشان WebP می‌شود و کیفیت کمی کم می‌شود. اگر تیک را برداری، همه‌چیز بدون هیچ تغییری فشرده می‌شود.</span>
+    </label>
+    <input type="file" id="fileInput" multiple class="hidden">
+    <input type="file" id="folderInput" webkitdirectory directory multiple class="hidden">
+
+    <div class="out" id="outPack">
+      <div class="top">
+        <a class="dl hidden" id="dlPack" href="#">دانلود</a>
+        <div class="fname" id="namePack">—</div>
+        <span class="badge b-mute" id="badgePack">…</span>
+      </div>
+      <div class="sub">
+        <span class="sizes" id="sizePack"></span>
+        <span id="infoPack"></span>
+      </div>
+      <div class="note" id="notePack"></div>
+      <div class="bar" id="barPack"><i></i></div>
+    </div>
+  </section>
+
+  <!-- OPEN -->
+  <section class="card hidden" id="panel-open">
+    <div class="drop" id="dropOpen">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>
+      </svg>
+      <div class="big">فایل .shrink را اینجا رها کن</div>
+      <div class="small">فایل‌ها با همان ساختار پوشه برمی‌گردند. هر فایل بررسی می‌شود.</div>
+    </div>
+    <div class="btns">
+      <button class="btn ghost" id="pickShrink">انتخاب فایل .shrink</button>
+    </div>
+    <input type="file" id="shrinkInput" accept=".shrink" class="hidden">
+
+    <div class="out" id="outOpen">
+      <div class="top">
+        <a class="dl hidden" id="dlOpen" href="#">دانلود</a>
+        <div class="fname" id="nameOpen">—</div>
+        <span class="badge b-mute" id="badgeOpen">…</span>
+      </div>
+      <div class="sub">
+        <span class="sizes" id="sizeOpen"></span>
+        <span id="infoOpen"></span>
+      </div>
+      <div class="note" id="noteOpen"></div>
+      <div class="bar" id="barOpen"><i></i></div>
+    </div>
+  </section>
+
+  <footer>
+    همه کار روی همین رایانه انجام می‌شود. فایل‌ها به اینترنت نمی‌روند.<br>
+    فایل اصلی هیچ‌وقت تغییر نمی‌کند. فایل .shrink با برنامه <code>shrink_cli.py</code> هم باز می‌شود.
+  </footer>
+</div>
+
+<script>
+const MAX = 1500 * 1024 * 1024;
+
+function human(bytes){
+  if(bytes === undefined || bytes === null) return '—';
+  const units = ['بایت','کیلوبایت','مگابایت','گیگابایت'];
+  let i = 0, n = bytes;
+  while(n >= 1024 && i < units.length - 1){ n /= 1024; i++; }
+  const digits = (n >= 100 || i === 0) ? 0 : (n >= 10 ? 1 : 2);
+  return n.toFixed(digits).replace('.','٫') + ' ' + units[i];
+}
+function fa(n){ return String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]); }
+function qs(obj){ return new URLSearchParams(obj).toString(); }
+
+// tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t === tab));
+    document.getElementById('panel-pack').classList.toggle('hidden', tab.dataset.tab !== 'pack');
+    document.getElementById('panel-open').classList.toggle('hidden', tab.dataset.tab !== 'open');
+  });
+});
+
+/* ---------------- pack ---------------- */
+const dropPack = document.getElementById('dropPack');
+const fileInput = document.getElementById('fileInput');
+const folderInput = document.getElementById('folderInput');
+const imagesBox = document.getElementById('images');
+const outPack = document.getElementById('outPack');
+const badgePack = document.getElementById('badgePack');
+const namePack = document.getElementById('namePack');
+const sizePack = document.getElementById('sizePack');
+const infoPack = document.getElementById('infoPack');
+const notePack = document.getElementById('notePack');
+const barPack = document.getElementById('barPack');
+const dlPack = document.getElementById('dlPack');
+let packing = false;
+
+dropPack.addEventListener('click', () => fileInput.click());
+document.getElementById('pickFiles').addEventListener('click', () => fileInput.click());
+document.getElementById('pickFolder').addEventListener('click', () => folderInput.click());
+fileInput.addEventListener('change', e => { handlePlainFiles(e.target.files); fileInput.value = ''; });
+folderInput.addEventListener('change', e => {
+  const files = Array.from(e.target.files);
+  if(!files.length) return;
+  const root = (files[0].webkitRelativePath || files[0].name).split('/')[0];
+  startPack(files.map(f => ({rel: (f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name, file: f})), root);
+  folderInput.value = '';
+});
+
+async function collectFromDataTransfer(dt){
+  const items = Array.from(dt.items || []);
+  const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if(!entries.length){
+    const files = Array.from(dt.files || []);
+    return {list: files.map(f => ({rel: f.name, file: f})), root: null};
+  }
+  const list = [];
+  let rootName = null;
+  async function walk(entry, prefix){
+    if(entry.isFile){
+      const file = await new Promise(res => entry.file(res, () => res(null)));
+      if(file) list.push({rel: prefix + entry.name, file});
+      return;
+    }
+    if(entry.isDirectory){
+      const dirPrefix = prefix + entry.name + '/';
+      const reader = entry.createReader();
+      while(true){
+        const batch = await new Promise(res => reader.readEntries(res, () => res([])));
+        if(!batch.length) break;
+        for(const child of batch) await walk(child, dirPrefix);
+      }
+    }
+  }
+  for(const entry of entries){
+    if(entry.isDirectory && !rootName) rootName = entry.name;
+    await walk(entry, '');
+  }
+  return {list, root: rootName};
+}
+
+function handlePlainFiles(files){
+  const list = Array.from(files).filter(f => f.size >= 0);
+  if(!list.length) return;
+  startPack(list.map(f => ({rel: f.name, file: f})), 'بسته');
+}
+
+async function startPack(list, rootName){
+  if(packing) return;
+  if(!list.length) return;
+  const total = list.reduce((a, x) => a + x.file.size, 0);
+  if(total > MAX){
+    showPack({ok:false, error:'حجم کل بیشتر از ' + human(MAX) + ' است.'});
+    return;
+  }
+  packing = true;
+  outPack.classList.add('show');
+  dlPack.classList.add('hidden');
+  badgePack.className = 'badge b-mute';
+  badgePack.textContent = 'در حال کار…';
+  namePack.textContent = rootName + '.shrink';
+  sizePack.textContent = human(total);
+  infoPack.textContent = fa(list.length) + ' فایل';
+  notePack.textContent = '';
+  notePack.className = 'note';
+  barPack.classList.add('show');
+
+  try{
+    const init = await (await fetch('/api/pack/init?' + qs({name: rootName}), {method:'POST'})).json();
+    if(!init.ok) throw new Error(init.error || 'شروع نشد.');
+    const sid = init.sid;
+
+    let sent = 0;
+    for(const item of list){
+      const url = '/api/pack/add?' + qs({sid, path: item.rel});
+      const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/octet-stream'}, body: item.file});
+      if(!res.ok){
+        const err = await res.json().catch(() => ({error:'خطا در فرستادن فایل'}));
+        throw new Error(err.error || 'خطا در فرستادن فایل');
+      }
+      sent += item.file.size;
+      infoPack.textContent = fa(list.filter(x => x.file.size >= 0).length) + ' فایل · ' + human(sent);
+    }
+
+    const result = await (await fetch('/api/pack/finish?' + qs({sid, images: imagesBox.checked ? 1 : 0}), {method:'POST'})).json();
+    showPack(result);
+  }catch(err){
+    showPack({ok:false, error: err.message});
+  }finally{
+    packing = false;
+    barPack.classList.remove('show');
+  }
+}
+
+function showPack(res){
+  outPack.classList.add('show');
+  barPack.classList.remove('show');
+  dlPack.classList.add('hidden');
+  notePack.className = 'note';
+  if(!res.ok){
+    badgePack.className = 'badge b-bad';
+    badgePack.textContent = 'نشد';
+    notePack.className = 'note err';
+    notePack.textContent = res.error || 'خطایی پیش آمد.';
+    return;
+  }
+  namePack.textContent = res.outName;
+  sizePack.textContent = human(res.origSize) + ' ← ' + human(res.newSize);
+  infoPack.textContent = fa(res.files) + ' فایل' + (res.lossy ? ' · ' + fa(res.lossy) + ' عکس کوچک شد' : '');
+  badgePack.className = 'badge ' + (res.ratio >= 1.3 ? 'b-ok' : 'b-warn');
+  badgePack.textContent = res.ratio > 0 ? '×' + res.ratio.toFixed(1).replace('.','٫') : '—';
+  notePack.className = 'note ' + (res.verified ? 'ok' : 'err');
+  notePack.textContent = (res.verified
+      ? '✓ همه فایل‌ها پس از فشرده‌سازی بازخوانی و بررسی شدند. '
+      : '✗ بررسی فایل ناموفق بود: ' + (res.bad || []).slice(0,5).join(', '))
+    + 'برای باز کردن، فایل را به زبانه «باز کن» بده.';
+  dlPack.href = '/api/file/' + res.id;
+  dlPack.download = res.outName;
+  dlPack.classList.remove('hidden');
+}
+
+['dragenter','dragover'].forEach(ev => dropPack.addEventListener(ev, e => {
+  e.preventDefault(); dropPack.classList.add('on');
+}));
+['dragleave','drop'].forEach(ev => dropPack.addEventListener(ev, e => {
+  e.preventDefault(); dropPack.classList.remove('on');
+}));
+dropPack.addEventListener('drop', async e => {
+  e.preventDefault();
+  const {list, root} = await collectFromDataTransfer(e.dataTransfer);
+  startPack(list, root || 'بسته');
+});
+
+/* ---------------- open ---------------- */
+const dropOpen = document.getElementById('dropOpen');
+const shrinkInput = document.getElementById('shrinkInput');
+const outOpen = document.getElementById('outOpen');
+const badgeOpen = document.getElementById('badgeOpen');
+const nameOpen = document.getElementById('nameOpen');
+const sizeOpen = document.getElementById('sizeOpen');
+const infoOpen = document.getElementById('infoOpen');
+const noteOpen = document.getElementById('noteOpen');
+const barOpen = document.getElementById('barOpen');
+const dlOpen = document.getElementById('dlOpen');
+let opening = false;
+
+dropOpen.addEventListener('click', () => shrinkInput.click());
+document.getElementById('pickShrink').addEventListener('click', () => shrinkInput.click());
+shrinkInput.addEventListener('change', e => { if(e.target.files[0]) openShrink(e.target.files[0]); shrinkInput.value = ''; });
+['dragenter','dragover'].forEach(ev => dropOpen.addEventListener(ev, e => {
+  e.preventDefault(); dropOpen.classList.add('on');
+}));
+['dragleave','drop'].forEach(ev => dropOpen.addEventListener(ev, e => {
+  e.preventDefault(); dropOpen.classList.remove('on');
+}));
+dropOpen.addEventListener('drop', e => {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if(file) openShrink(file);
+});
+
+async function openShrink(file){
+  if(opening) return;
+  opening = true;
+  outOpen.classList.add('show');
+  dlOpen.classList.add('hidden');
+  nameOpen.textContent = file.name;
+  sizeOpen.textContent = human(file.size);
+  infoOpen.textContent = '';
+  noteOpen.textContent = '';
+  noteOpen.className = 'note';
+  badgeOpen.className = 'badge b-mute';
+  badgeOpen.textContent = 'در حال باز کردن…';
+  barOpen.classList.add('show');
+  try{
+    const res = await (await fetch('/api/unpack?' + qs({name: file.name}), {
+      method:'POST', headers:{'Content-Type':'application/octet-stream'}, body: file
+    })).json();
+    if(!res.ok){
+      badgeOpen.className = 'badge b-bad';
+      badgeOpen.textContent = 'نشد';
+      noteOpen.className = 'note err';
+      noteOpen.textContent = res.error || 'باز نشد.';
+      return;
+    }
+    badgeOpen.className = 'badge ' + (res.verified ? 'b-ok' : 'b-bad');
+    badgeOpen.textContent = res.verified ? 'سالم' : 'خراب';
+    infoOpen.textContent = fa(res.files) + ' فایل';
+    noteOpen.className = 'note ' + (res.verified ? 'ok' : 'err');
+    noteOpen.textContent = res.verified
+      ? '✓ هر فایل با اثر انگشت اصلی مقایسه شد و یکی است. دانلود یک فایل ZIP است.'
+      : '✗ این فایل‌ها سالم نیستند: ' + (res.bad || []).slice(0,5).join(', ');
+    dlOpen.href = '/api/file/' + res.id;
+    dlOpen.download = res.outName;
+    dlOpen.classList.remove('hidden');
+  }catch(err){
+    badgeOpen.className = 'badge b-bad';
+    badgeOpen.textContent = 'خطا';
+    noteOpen.className = 'note err';
+    noteOpen.textContent = 'ارتباط با برنامه قطع شد.';
+  }finally{
+    opening = false;
+    barOpen.classList.remove('show');
+  }
+}
+
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+</script>
+</body>
+</html>
